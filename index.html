@@ -16,7 +16,6 @@
 <style>
 /* Home page: one square mountain photo, pinned while the truck crossfades through three stops, then released. */
 html { scroll-behavior: auto; }
-body.home { touch-action: pan-x; }   /* vertical swipes are beats, handled in home.js; sideways ones scroll the sector band */
 body.home { line-height: 1.55; }
 .hwrap { max-width: 1240px; margin: 0 auto; padding-left: 16px; padding-right: 16px; }
 
@@ -142,15 +141,12 @@ body.home { line-height: 1.55; }
   .frame .line.l3 { opacity: var(--l3, 1) !important; transform: none !important; }   /* --l3: home.js fades it before it reaches the menu */
   .frame .steps, .stage .rule { display: none !important; }
 }
-/* phones and touch screens: the page scrolls freely, nothing snaps or locks. The closing scene holds under the menu while
-   the scroll carries it from day into night (a sticky stage inside a taller section), then the page moves on.
-   The scene is laid out in the small viewport (svh), so the truck stays whole while the browser's own bars are showing. */
-@media (max-width: 760px), (hover: none) and (pointer: coarse) {
-  body.home { touch-action: auto; }
-  .dusk { height: calc(120px + 100vh - var(--hdr) - 22px + 110svh); }
-  .dusk-stage { position: sticky; top: calc(var(--hdr) + 22px); min-height: 0; }
-  .dusk-inner { height: calc(100svh - var(--hdr) - 22px); }
-}
+/* the page scrolls freely, nothing snaps or locks. The closing scene holds under the menu while the scroll carries it
+   from day into night (a sticky stage inside a taller section), then the page moves on. The scene is laid out in the
+   small viewport (svh), so on a phone the truck stays whole while the browser's own bars are showing. */
+.dusk { height: calc(120px + 100vh - var(--hdr) - 22px + 110svh); }
+.dusk-stage { position: sticky; top: calc(var(--hdr) + 22px); min-height: 0; }
+.dusk-inner { height: calc(100svh - var(--hdr) - 22px); }
 </style>
 <noscript><style>.line.l1{opacity:1}.rule{transform:none}</style></noscript>
 </head>
