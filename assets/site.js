@@ -1,7 +1,4 @@
-/* Brennock Haulage — shared behaviour: header state, the amber line, soft reveals, the action-moment modal. */
-
-// where "See how it works" leads; the one place to change it
-var CASE_STUDY_URL = 'https://ufuk.ie/work/brennock';
+/* Brennock Haulage — shared behaviour: header state, the amber line, soft reveals, the inert demo actions. */
 
 // every page opens at its top, never where the last page was left
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -87,76 +84,14 @@ window.addEventListener('pageshow', function () { window.scrollTo(0, 0); });
   }
 })();
 
-/* ---------------------------------------------------------------------------
-   Action moment. Calls, mail, the map and the two "send" buttons never do the real thing:
-   they open one small dialog saying what a live build would do. Nothing is sent anywhere.
---------------------------------------------------------------------------- */
-(function () {
-  var MESSAGES = {
-    tel: 'In a live build, this would ring our dispatch desk straight away.',
-    mail: 'In a live build, this would open a new message to our team.',
-    maps: 'In a live build, this would open the yard on Google Maps.',
-    quote: 'In a live build, your request would go to a planner, who would reply with a price the same working day.',
-    cv: 'In a live build, your CV would go to our recruiter at careers@brennock.ufuk.ie, and you would hear back within a week.'
-  };
-  var root = null, openKind = null, onDone = null, lastFocus = null;
-
-  function build() {
-    root = document.createElement('div');
-    root.className = 'concept';
-    root.innerHTML =
-      '<div class="box" role="dialog" aria-modal="true" aria-labelledby="concept-title" aria-describedby="concept-body">' +
-        '<h2 id="concept-title">Concept site by Ufuk Karakuş</h2>' +
-        '<p id="concept-body"></p>' +
-        '<div class="acts"><a class="btn" id="concept-more" target="_blank" rel="noopener">See how it works →</a>' +
-        '<button type="button" class="text-link" id="concept-close">Close</button></div>' +
-      '</div>';
-    document.body.appendChild(root);
-    root.querySelector('#concept-more').href = CASE_STUDY_URL;
-    root.addEventListener('mousedown', function (e) { if (e.target === root) close(); });
-    root.querySelector('#concept-close').addEventListener('click', close);
-    root.querySelector('#concept-more').addEventListener('click', function () { setTimeout(close, 0); });
-    root.addEventListener('keydown', function (e) {
-      if (e.key !== 'Tab') return;
-      var f = [root.querySelector('#concept-more'), root.querySelector('#concept-close')];
-      var i = f.indexOf(document.activeElement);
-      if (e.shiftKey && i <= 0) { e.preventDefault(); f[1].focus(); }
-      else if (!e.shiftKey && i === 1) { e.preventDefault(); f[0].focus(); }
-    });
-  }
-
-  function open(kind, done) {
-    if (!root) build();
-    openKind = kind; onDone = done || null;
-    lastFocus = document.activeElement;
-    root.querySelector('#concept-body').textContent = MESSAGES[kind] || MESSAGES.mail;
-    document.body.classList.add('modal-open');
-    root.getBoundingClientRect();                       // commit the hidden state so the fade runs
-    root.classList.add('on');
-    root.querySelector('#concept-close').focus();
-  }
-  function close() {
-    if (!root || !root.classList.contains('on')) return;
-    root.classList.remove('on');
-    document.body.classList.remove('modal-open');
-    var done = onDone; onDone = null; openKind = null;
-    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
-    if (done) done();
-  }
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && root && root.classList.contains('on')) { e.preventDefault(); e.stopPropagation(); close(); }
-  }, true);
-
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="mailto:"], [data-concept]');
-    if (!a) return;
-    e.preventDefault();
-    var kind = a.getAttribute('data-concept') || (a.getAttribute('href').indexOf('tel:') === 0 ? 'tel' : 'mail');
-    open(kind);
-  });
-
-  window.BH = { concept: open, closeConcept: close };
-})();
+/* Demo actions. Calls, mail and the map never do the real thing, and say nothing about it either: a tap does nothing,
+   leaves no focus behind and never dials. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="mailto:"], [data-demo]');
+  if (!a) return;
+  e.preventDefault();
+  if (a.blur) a.blur();
+});
 
 /* The menu button (tablet and phone): opens the folded menu, closes on a link, Esc, outside tap or a wider screen. */
 (function () {

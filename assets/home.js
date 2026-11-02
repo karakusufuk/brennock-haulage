@@ -50,11 +50,12 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
       }
       if (sm !== target) moving = true;
     }
-    var vw = vp.clientWidth;
+    var vw = vp.clientWidth, swiped = !finePointer.matches;
     cards.forEach(function (c, i) {
       if (Math.abs(sm - xs[i]) < 0.25) xs[i] = sm; else moving = true;
       c.style.transform = 'translate3d(' + (-xs[i]).toFixed(2) + 'px,0,0)';
-      var center = c.offsetLeft - xs[i] + c.offsetWidth / 2;
+      // swiped band (phones): each card comes to rest where the first one sits, so every photo is framed like the first
+      var center = (swiped ? 0 : c.offsetLeft - xs[i]) + c.offsetWidth / 2;
       imgs[i].style.transform = 'translate3d(' + (((center - vw / 2) / vw) * -7).toFixed(3) + '%,0,0)';
     });
     var cardW = cards[0].offsetWidth + 36, first = Math.round(xs[0] / cardW);
@@ -74,12 +75,14 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
     kick();
   });
   window.addEventListener('resize', function () { target = Math.min(target, maxShift()); kick(); });
+  if (finePointer.addEventListener) finePointer.addEventListener('change', kick);
   kick();
 })();
 
 /* ---------------------------------------------------------------------------
-   Page rhythm: every scroll gesture moves to exactly one next beat, with the same
-   slow eased glide everywhere. Beats:
+   Page rhythm (desktop): every scroll gesture moves to exactly one next beat, with the same
+   slow eased glide everywhere. Phones and touch screens scroll freely instead: nothing glides,
+   snaps or locks, and every beat simply follows the page (see "free scroll" below). Beats:
    0 far truck · 1 middle truck · 2 near truck (page settles at the road's edge)
    3 statement · 4 sectors · 5 closing truck rises in + headline
    6 night falls, lamps, details · 7 footer
@@ -108,6 +111,9 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
   var lastInput = 0, spent = false;
   var nightSeen = false;                                                  // night has fallen once: it stays night when the scene is met again
   var introK = reduce ? 1 : 0;                                            // the first slogan writes itself in on load, like the others do on their beat
+  var freeMQ = window.matchMedia('(max-width: 760px), (hover: none) and (pointer: coarse)');
+  function free() { return freeMQ.matches; }
+  var pinLen = 0;                                                         // free scroll: how far the page travels while the closing scene holds
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function sm(a, b, t) { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -139,6 +145,17 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
       el.style.top = y + 'px';
       rules[i].style.top = Math.round(frame.offsetTop + y + lh + Math.max(10, lh * 0.18)) + 'px';
     });
+    rig.style.width = rig.style.marginTop = '';
+    if (free()) {
+      pinLen = Math.max(1, dusk.offsetHeight - (parseFloat(getComputedStyle(dusk).paddingTop) || 0) - stage.offsetHeight);
+      var inner = rig.parentNode, cs = getComputedStyle(inner);
+      if (cs.gridTemplateColumns.split(' ').length === 1) {              // portrait: the headline above, the whole truck below it, both inside the small viewport
+        var room = inner.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - inner.querySelector('.dusk-copy').offsetHeight - 28 - 8;
+        var colW = inner.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        rig.style.marginTop = '28px';                                     // clear of the button above
+        rig.style.width = Math.max(120, Math.floor(Math.min(colW * 0.8, room / 1.06 * 1081 / 1147))) + 'px';   // 1.06: the lamp pool under the wheels
+      }
+    }
     ground.style.top = (rig.offsetTop + rig.offsetHeight * 0.955) + 'px';
   }
 
@@ -183,13 +200,15 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
     var hb = header.getBoundingClientRect().bottom;
     header.classList.toggle('over', frame.getBoundingClientRect().bottom >= hb + 4);
     var settled = p >= 2;
-    var docked = settled && rules[2].getBoundingClientRect().top <= hb;
+    var drawn = rules[2].offsetParent !== null;                           // phones draw no hero rules: the menu takes its line once the photo has gone under it
+    var docked = drawn ? settled && rules[2].getBoundingClientRect().top <= hb : frame.getBoundingClientRect().bottom < hb + 4;
     header.classList.toggle('ruled', docked);
-    rules[2].style.visibility = docked ? 'hidden' : '';
+    if (drawn) rules[2].style.visibility = docked ? 'hidden' : '';
     if (settled) {                                                        // last slogan fades before it reaches the menu
       var lt = textEls[2].getBoundingClientRect().top;
       textEls[2].style.opacity = (clamp((lt - hb - 10) / 90, 0, 1) * (p >= 2 ? 1 : 0)).toFixed(3);
     }
+    if (!drawn) textEls[2].style.setProperty('--l3', clamp((textEls[2].getBoundingClientRect().top - hb - 10) / 90, 0, 1).toFixed(3));   // phones: the still hero's slogan, likewise
   }
 
   /* ---------- motion ---------- */
@@ -253,10 +272,36 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
     go(n);
   }
 
+  /* ---------- free scroll (phones, touch screens): the page is read back as a beat; nothing is moved ---------- */
+  function beatAt(y) {                                                    // 0 … 4 along the hero, statement and sectors
+    var s = stops.slice(0, 5);
+    if (s[2] - s[0] < 40 && s[3] > 0) { s[1] = s[3] * 0.3; s[2] = s[3] * 0.6; }   // the whole hero fits the screen: its trucks cross-fade on the way to the statement
+    for (var i = 3; i >= 0; i--) if (y >= s[i]) { var span = s[i + 1] - s[i]; return i + (span > 0 ? clamp((y - s[i]) / span, 0, 1) : 1); }
+    return 0;
+  }
+  function freeBeat() {
+    var y = window.scrollY, pin = stops[5], lead = stage.offsetHeight * 0.6;
+    if (y >= pin) return 5 + clamp((y - pin) / (pinLen * 0.85), 0, 1);    // held under the menu: the scroll carries day into night, the last stretch holds the night
+    if (y >= pin - lead) return 4.4 + 0.6 * clamp(3.5 * (y - (pin - lead)) / lead, 0, 1);   // the stage rises into place: truck and headline arrive as they come on screen
+    return Math.min(beatAt(y), 4.4);
+  }
+  var fr = 0, fetched = false;
+  function freeDraw() {
+    fr = 0;
+    pos = target = freeBeat();
+    if (pos >= 3 && !fetched) { fetched = true; loadDeferred(); }
+    draw(pos, false);
+  }
+  freeMQ.addEventListener && freeMQ.addEventListener('change', function () {
+    cancelAnimationFrame(raf); cancelAnimationFrame(nightRaf); raf = nightRaf = 0; t0 = 0; clearTimeout(autoTimer); nightSeen = false;
+    layout();
+    if (free()) freeDraw(); else { pos = target = nearestStop(); draw(pos, true); }
+  });
+
   /* ---------- input: one gesture, one beat ---------- */
   window.addEventListener('wheel', function (e) {
+    if (free()) return;                                                   // free scroll: the browser scrolls
     if (e.ctrlKey) return;                                                // pinch-zoom
-    if (document.body.classList.contains('modal-open')) return;           // the action dialog is up: the page waits
     var dir = Math.sign(e.deltaY); if (!dir) return;
     e.preventDefault();
     var now = e.timeStamp || performance.now();                         // when the wheel turned, not when a busy frame got to it
@@ -271,7 +316,7 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
   var ty = null, tx = 0;
   window.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; tx = e.touches[0].clientX; spent = false; }, { passive: true });
   window.addEventListener('touchmove', function (e) {
-    if (ty === null || document.body.classList.contains('modal-open')) return;
+    if (ty === null || free()) return;
     var dy = ty - e.touches[0].clientY, dx = tx - e.touches[0].clientX;
     if (Math.abs(dx) > Math.abs(dy)) return;
     e.preventDefault();
@@ -280,7 +325,7 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
   window.addEventListener('touchend', function () { ty = null; }, { passive: true });
 
   window.addEventListener('keydown', function (e) {
-    if (e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains('modal-open')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || free()) return;
     var dir = ['ArrowDown', 'PageDown', ' '].indexOf(e.key) > -1 ? 1 : ['ArrowUp', 'PageUp'].indexOf(e.key) > -1 ? -1 : 0;
     if (e.key === 'Home') { e.preventDefault(); go(0); return; }
     if (e.key === 'End') { e.preventDefault(); go(LAST); return; }
@@ -288,15 +333,20 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
   });
 
   // menu links travel through the same glide
-  document.querySelectorAll('a[href="/"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); go(0); }); });
+  document.querySelectorAll('a[href="/"]').forEach(function (a) { a.addEventListener('click', function (e) {
+    e.preventDefault();
+    if (free()) window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); else go(0);
+  }); });
 
   window.addEventListener('scroll', function () {
+    if (free()) { if (!fr) fr = requestAnimationFrame(freeDraw); return; }
     if (raf) return;
     headerState(pos);
   }, { passive: true });
-  window.addEventListener('resize', function () { layout(); if (!raf) draw(pos, true); });
-  window.addEventListener('load', function () { layout(); draw(pos, false); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(); if (!raf) draw(pos, true); });
+  function relayout() { layout(); if (free()) freeDraw(); else if (!raf) draw(pos, true); }
+  window.addEventListener('resize', relayout);
+  window.addEventListener('load', function () { layout(); if (free()) freeDraw(); else draw(pos, false); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
 
 
   /* opening: once everything is laid out, the first slogan fades up and the amber rule draws across, as on every other beat */
@@ -321,6 +371,5 @@ window.addEventListener('load', function () { setTimeout(loadDeferred, 400); });
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
   layout();
-  pos = target = nearestStop();
-  draw(pos, false);
+  if (free()) freeDraw(); else { pos = target = nearestStop(); draw(pos, false); }
 })();

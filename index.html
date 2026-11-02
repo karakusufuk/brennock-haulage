@@ -60,7 +60,7 @@ body.home { line-height: 1.55; }
 .card { flex: 0 0 calc((100% - 3 * 36px) / 4); min-width: 0; text-decoration: none; color: inherit; will-change: transform; }
 .card .ph { position: relative; aspect-ratio: 4 / 5; max-width: 100%; border-radius: var(--radius); overflow: hidden; background: #3A443E; }
 .card .ph img { position: absolute; top: 0; left: -8%; width: 116%; height: 100%; object-fit: cover; max-width: none; will-change: transform; transition: filter 400ms; filter: saturate(0.92); }
-.card:hover .ph img { filter: saturate(1.05); }
+@media (hover: hover) { .card:hover .ph img { filter: saturate(1.05); } }
 .card h3 { margin: 16px 0 6px; font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 19px; line-height: 1.15; letter-spacing: -0.01em; }
 .card p { margin: 0; font-size: 14.5px; color: #AEB8BF; line-height: 1.5; }
 .card .go { display: inline-block; margin-top: 10px; font-size: 14px; color: var(--amber); font-weight: 600; }
@@ -70,7 +70,9 @@ body.home { line-height: 1.55; }
 @media (hover: none), (max-width: 760px) {
   .viewport { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
   .track { transform: none !important; }
-  .card { flex-basis: 72%; scroll-snap-align: start; }
+  /* one swipe, one card: every stop is exactly a card and its gap apart, and the room after the last card lets it stop where the first does */
+  .card { flex-basis: 72%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .track::after { content: ""; flex: 0 0 calc(28% - 36px); }
   .rail { display: none; }
 }
 
@@ -137,8 +139,17 @@ body.home { line-height: 1.55; }
   .frame .truck { opacity: 0 !important; transition: none !important; }
   .frame .truck[data-step="2"] { opacity: 1 !important; }
   .frame .line { opacity: 0 !important; }
-  .frame .line.l3 { opacity: 1 !important; transform: none !important; }
+  .frame .line.l3 { opacity: var(--l3, 1) !important; transform: none !important; }   /* --l3: home.js fades it before it reaches the menu */
   .frame .steps, .stage .rule { display: none !important; }
+}
+/* phones and touch screens: the page scrolls freely, nothing snaps or locks. The closing scene holds under the menu while
+   the scroll carries it from day into night (a sticky stage inside a taller section), then the page moves on.
+   The scene is laid out in the small viewport (svh), so the truck stays whole while the browser's own bars are showing. */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  body.home { touch-action: auto; }
+  .dusk { height: calc(120px + 100vh - var(--hdr) - 22px + 110svh); }
+  .dusk-stage { position: sticky; top: calc(var(--hdr) + 22px); min-height: 0; }
+  .dusk-inner { height: calc(100svh - var(--hdr) - 22px); }
 }
 </style>
 <noscript><style>.line.l1{opacity:1}.rule{transform:none}</style></noscript>

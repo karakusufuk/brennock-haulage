@@ -23,10 +23,9 @@
 .list button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 16px; padding: 20px 4px; cursor: pointer;
   font-family: var(--display); font-stretch: 125%; font-weight: 800; font-size: 19px; letter-spacing: -0.01em; color: rgba(241,238,230,0.62); transition: color 300ms; }
 .list button::before { content: ""; width: 0; height: 2px; background: var(--amber); transition: width 400ms cubic-bezier(.2,.7,.2,1); flex: none; }
-.list button:hover { color: var(--page); }
+@media (hover: hover) { .list button:hover { color: var(--page); } }
 .list button[aria-selected="true"] { color: var(--page); }
 .list button[aria-selected="true"]::before { width: 28px; }
-.list button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .list { position: sticky; top: calc(var(--hdr) + 22px + 40px); }
 .panel { position: relative; min-height: 600px; }
 .block { position: absolute; inset: 0 0 auto 0; opacity: 0; transform: translateY(10px); pointer-events: none;
@@ -210,7 +209,12 @@
     if (d < -2) window.scrollTo({ top: window.scrollY + d, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   btns.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.k, true); }); });
-  function fit() { var m = 0; blocks.forEach(function (bl) { m = Math.max(m, bl.offsetHeight); }); document.querySelector('.panel').style.height = m + 'px'; }
+  // wide screens stack the blocks in one place, so the panel takes the tallest; phones list them down the page and the panel just holds them all
+  function fit() {
+    var panel = document.querySelector('.panel'), m = 0;
+    if (window.matchMedia('(max-width: 860px)').matches) { panel.style.height = ''; return; }
+    blocks.forEach(function (bl) { m = Math.max(m, bl.offsetHeight); }); panel.style.height = m + 'px';
+  }
   fit(); window.addEventListener('resize', fit); window.addEventListener('load', fit);
   function fromHash() { var h = location.hash.slice(1); if (document.getElementById(h) && document.getElementById(h).classList.contains('block')) show(h, false); }
   fromHash();

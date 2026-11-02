@@ -19,7 +19,7 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html { overflow-x: clip; scroll-behavior: smooth; }
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }   /* a tap never paints a grey box */
 html, body { margin: 0; background: var(--page); color: var(--ink); }
 body { font-family: var(--body); font-size: 16px; line-height: 1.6; }
 img { max-width: 100%; display: block; }
@@ -45,18 +45,27 @@ header .wrap { height: calc(var(--hdr) + 22px); padding: 22px var(--gut) 0; disp
 .logo svg.mark { width: 15px; height: 40px; flex: none; fill: var(--amber); }
 .logo .word { display: flex; flex-direction: column; line-height: 1; }
 .logo b { font-family: var(--display); font-weight: 900; font-stretch: 125%; font-size: 22px; letter-spacing: -0.01em; transition: color 300ms; }
-.logo:hover b { color: var(--amber); }
 .logo small { font-size: 10px; letter-spacing: 0.42em; text-transform: uppercase; margin-top: 4px; color: var(--hc-soft); }
 nav { display: flex; align-items: center; gap: 32px; }
 nav a { text-decoration: none; font-weight: 500; font-size: 15px; }
 nav a:not(.btn) { color: var(--hc); transition: color 300ms, opacity 200ms; position: relative; }
-nav a:not(.btn):hover { opacity: 0.7; }
 nav a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--amber); }
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 24px; border: 0; border-radius: var(--radius);
   background: var(--amber); color: var(--amber-ink); font: 600 15px/1 var(--body); text-decoration: none; cursor: pointer; }
-.btn:hover { filter: brightness(1.05); }
 .btn.dark { background: var(--smoke-dd); color: #F1EEE6; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--smoke-d); outline-offset: 3px; }
+/* the last button of a demo flow: still there with its label, faded and inactive */
+.btn:disabled { opacity: 0.45; cursor: default; filter: none; }
+/* no focus rings or second strokes; a text field's own border darkens a little instead */
+a:focus, button:focus, input:focus, select:focus, textarea:focus, [tabindex]:focus { outline: none; }
+input:not([type="file"]):focus, textarea:not([disabled]):focus { border-color: rgba(27,33,30,0.42); }
+/* hover effects only where there is a pointer that hovers: on a phone a tapped link or button would keep them */
+@media (hover: hover) {
+  .logo:hover b { color: var(--amber); }
+  nav a:not(.btn):hover { opacity: 0.7; }
+  .btn:not(:disabled):hover { filter: brightness(1.05); }
+  .foot a:hover { color: var(--amber); }
+  .combo-btn:hover { border-color: var(--smoke-d); }
+}
 
 /* ---------- signature hero (About, Careers): static square photo, slogan, edge-to-edge amber line ---------- */
 .sig { position: relative; padding-top: 22px; }
@@ -105,22 +114,8 @@ h3.mid { color: var(--head); margin: 0; font-family: var(--display); font-stretc
 .foot h2 { margin: 0 0 14px; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; font-weight: 600; color: #9AA69D; }
 .foot p { margin: 0 0 14px; font-size: 15px; line-height: 1.65; }
 .foot a { color: #ECEFEA; text-decoration: none; }
-.foot a:hover { color: var(--amber); }
 .foot-base { margin-top: 56px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.09); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #94A097; }
 .foot-demo { margin-top: 18px; display: grid; gap: 2px; font-size: 13px; color: #94A097; }
-
-/* ---------- action moment: every call, mail, map and send opens this ---------- */
-.concept { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(27,33,30,0.58);
-  opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s 260ms; }
-.concept.on { opacity: 1; visibility: visible; transition: opacity 260ms ease; }
-.concept .box { width: min(520px, 100%); background: var(--page); color: var(--ink); border-radius: var(--radius); padding: 36px 36px 30px;
-  transform: translateY(10px); transition: transform 320ms cubic-bezier(.2,.7,.2,1); box-shadow: 0 24px 60px rgba(10,14,18,0.35); }
-.concept.on .box { transform: none; }
-.concept h2 { margin: 0; color: var(--head); font-family: var(--display); font-stretch: 125%; font-weight: 900; font-size: 26px; line-height: 1.08; letter-spacing: -0.02em; }
-.concept p { margin: 16px 0 0; font-size: 17px; color: var(--ink-soft); }
-.concept .acts { margin-top: 28px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
-.concept .acts button.text-link { all: unset; box-sizing: border-box; cursor: pointer; font-weight: 600; border-bottom: 2px solid var(--amber); padding-bottom: 3px; }
-.concept .acts button.text-link:focus-visible { outline: 2px solid var(--smoke-d); outline-offset: 3px; }
 
 /* ---------- tablet and phone: nothing breaks; the menu folds into a button ---------- */
 .menu-btn { display: none; }
@@ -150,10 +145,9 @@ h3.mid { color: var(--head); margin: 0; font-family: var(--display); font-stretc
   .foot { padding-block: 56px 28px; }
   .foot-top { grid-template-columns: 1fr; gap: 28px; }
   .foot-base { margin-top: 40px; }
-  .concept .box { padding: 28px 24px 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  nav, .menu-btn span, .rise, .sig .slogan, .sig .rule, header::after, .concept, .concept .box { transition: none; }
+  nav, .menu-btn span, .rise, .sig .slogan, .sig .rule, header::after { transition: none; }
 }
 
 /* ---------- combobox: replaces every native <select>. 6px (--radius) outside; options sit in a 4px gutter so their radius is 6 - 4 = 2px ---------- */
@@ -161,9 +155,7 @@ h3.mid { color: var(--head); margin: 0; font-family: var(--display); font-stretc
 .combo-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .combo-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 52px; padding: 0 16px; border: 1px solid rgba(27,33,30,0.2); border-radius: var(--radius); background: #FBFAF6; color: var(--ink); font: 16px var(--body); font-weight: 400; letter-spacing: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .15s; }
 .combo-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.combo-btn:hover, .combo.open .combo-btn { border-color: var(--smoke-d); }
-.combo-btn:focus:not(:focus-visible) { outline: none; }
-.combo-btn:focus-visible { outline: 2px solid var(--smoke-d); outline-offset: 3px; }
+.combo.open .combo-btn { border-color: var(--smoke-d); }
 .combo-btn i { flex: none; width: 8px; height: 8px; margin-top: -4px; border-right: 2px solid var(--smoke-d); border-bottom: 2px solid var(--smoke-d); transform: rotate(45deg); transition: transform .2s, margin .2s; }
 .combo.open .combo-btn i { margin-top: 4px; transform: rotate(-135deg); }
 .combo-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; box-sizing: border-box; margin: 0; padding: 4px; list-style: none; background: #FBFAF6; border: 1px solid rgba(27,33,30,0.2); border-radius: var(--radius); box-shadow: 0 14px 32px rgba(27,33,30,0.14); max-height: calc(6 * 44px + 10px); overflow-y: auto; overscroll-behavior: contain; }

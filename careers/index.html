@@ -58,11 +58,9 @@ form.cv label.file { display: flex; align-items: center; gap: 16px; height: 64px
 .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file b { color: var(--ink); font-weight: 600; }
 form.cv .send { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; margin-top: 6px; }
-.thanks { display: none; font-size: 15.5px; color: var(--smoke-d); }
-form.sent .thanks { display: block; }
 @media (max-width: 860px) {
   .intro .wrap, .apply { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .roles { --squeezed: 96px; }
+  .roles { --squeezed: 96px; overflow-anchor: none; }   /* the script keeps the tapped row in place; the browser's own anchoring stays out of it */
   .role > button { grid-template-columns: minmax(0, 1fr) 32px; grid-template-areas: "t pm" "m pm"; gap: 4px 16px; align-content: center; }
   .roles:not(.has-open) .role > button { height: calc((var(--open) + 3 * var(--squeezed)) / 4 - 76px); }
   .role > button h3 { grid-area: t; font-size: 20px; }
@@ -169,7 +167,7 @@ form.cv label.file input { position: absolute; width: 1px; height: 1px; min-widt
       <label class="full">Email<input name="email" type="email" autocomplete="email"></label>
       <label class="full">Role<select name="role" id="roleSel"><option>Any role</option><option>Class C+E Driver</option><option>Class C+E Night Trunk Driver</option><option>Transport Planner</option><option>Accounts Assistant</option></select></label>
       <label class="full file"><input type="file" name="cv" accept=".pdf,.doc,.docx"><b>Attach your CV</b><span id="fileName">PDF or Word, up to 5 MB</span></label>
-      <div class="send"><button class="btn" type="submit">Send CV</button><span class="thanks" role="status">Thanks. We will be in touch within a week.</span></div>
+      <div class="send"><button class="btn" type="submit" disabled>Send CV</button></div>
     </form>
   </div></div>
 </section>
@@ -219,12 +217,28 @@ form.cv label.file input { position: absolute; width: 1px; height: 1px; min-widt
   }
   fit(); window.addEventListener('resize', fit); window.addEventListener('load', fit);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  /* narrow screens: the rows above squeeze while the tapped one opens, which would carry it up and off the screen.
+     The page follows it instead, frame by frame, so its title stays where it was tapped (never under the menu) and the
+     content opens downward from it. */
+  var hold = 0;
+  function keep(btn) {
+    cancelAnimationFrame(hold);
+    var hb = document.querySelector('header').getBoundingClientRect().bottom;
+    var at = Math.max(btn.getBoundingClientRect().top, hb + 12), until = performance.now() + 640, root = document.documentElement.style;
+    root.scrollBehavior = 'auto';                                         // the page's smooth scrolling would pile the corrections up (Safari has no 'instant')
+    (function f(now) {
+      var d = btn.getBoundingClientRect().top - at;
+      if (Math.abs(d) >= 0.5) window.scrollBy(0, d);
+      if (now < until) hold = requestAnimationFrame(f); else { hold = 0; root.scrollBehavior = ''; }
+    })(performance.now());
+  }
   roles.forEach(function (r) {
     r.querySelector('button').addEventListener('click', function () {
       var open = !r.classList.contains('open');
       roles.forEach(function (x) { x.classList.remove('open'); x.querySelector('button').setAttribute('aria-expanded', 'false'); });
       if (open) { r.classList.add('open'); this.setAttribute('aria-expanded', 'true'); }
       list.classList.toggle('has-open', open);
+      if (narrow.matches) keep(this);
     });
   });
   document.querySelectorAll('[data-role]').forEach(function (a) {
@@ -232,12 +246,8 @@ form.cv label.file input { position: absolute; width: 1px; height: 1px; min-widt
   });
   var f = document.querySelector('.file input');
   f.addEventListener('change', function () { if (f.files[0]) document.getElementById('fileName').textContent = f.files[0].name; });
-  // nothing is sent: "Send CV" opens the action-moment dialog, and the thank-you shows once it is closed
-  var form = document.querySelector('form.cv');
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    BH.concept('cv', function () { form.classList.add('sent'); });
-  });
+  // nothing is sent: "Send CV" stays faded and inactive, and Enter in a field submits nothing either
+  document.querySelector('form.cv').addEventListener('submit', function (e) { e.preventDefault(); });
 })();
 </script>
 </body>

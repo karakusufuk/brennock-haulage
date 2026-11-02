@@ -22,15 +22,13 @@
 .card { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; border-radius: var(--radius); background: #FBFAF6; padding: 19px 10px 16px;   /* a button centres its content: top-aligned, so every photo sits at the same height whatever the text runs to */
   box-shadow: inset 0 0 0 1px rgba(27,33,30,0.10); transition: box-shadow 300ms, transform 300ms; }
 .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: calc(var(--radius) - 2px); transition: transform 500ms cubic-bezier(.2,.7,.2,1); }
-.card:hover img { transform: scale(1.03); }
+@media (hover: hover) { .card:hover img { transform: scale(1.03); } }
 .card span { display: block; margin-top: 12px; font-weight: 600; font-size: 14.5px; line-height: 1.3; padding: 0 4px; }
 .card[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--amber); background: #FFF; }
-.card:focus-visible { outline: 2px solid var(--smoke-d); outline-offset: 3px; }
 .chips { display: flex; flex-wrap: wrap; gap: 12px; }
 .chip { all: unset; box-sizing: border-box; cursor: pointer; height: 50px; padding: 0 24px; display: inline-flex; align-items: center; border-radius: var(--radius);
   background: #FBFAF6; box-shadow: inset 0 0 0 1px rgba(27,33,30,0.16); font-weight: 600; font-size: 15px; transition: box-shadow 300ms, background 300ms; }
 .chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--amber); background: #FFF; }
-.chip:focus-visible { outline: 2px solid var(--smoke-d); outline-offset: 3px; }
 .regular-note { margin: 22px 0 0; max-width: 62ch; padding: 18px 22px; border-radius: var(--radius); background: var(--page-2); color: var(--ink); font-size: 15.5px;
   opacity: 0; transform: translateY(6px); transition: opacity 400ms, transform 400ms; }
 .regular-note.on { opacity: 1; transform: none; }
@@ -43,11 +41,6 @@
 .fields textarea { height: 110px; padding: 14px 16px; resize: vertical; }
 .submit { padding-top: 44px; border-top: 1px solid rgba(27,33,30,0.14); display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .submit p { margin: 0; color: var(--ink-soft); font-size: 15px; }
-.done { display: none; padding: 40px 0 0; }
-.done h2 { margin: 0; }
-.done p { margin: 16px 0 0; font-size: 18px; color: var(--ink-soft); max-width: 54ch; }
-form.sent .step, form.sent .submit { display: none; }
-form.sent .done { display: block; }
 @media (max-width: 860px) {
   .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -117,8 +110,7 @@ form.sent .done { display: block; }
       <label class="w2">Email<input name="email" type="email" autocomplete="email"></label><label class="w2">Phone<input name="phone" type="tel" autocomplete="tel"></label>
     </div>
   </section>
-  <div class="submit"><button class="btn" type="submit">Send request</button><p>A planner replies the same working day.</p></div>
-  <div class="done" role="status"><h2 class="big">Thanks. We’re on it.</h2><p>Your request is with our planners. You will hear back today, or first thing tomorrow if it came in after six.</p></div>
+  <div class="submit"><button class="btn" type="submit" disabled>Send request</button><p>A planner replies the same working day.</p></div>
 </form></div>
 
 </main>
@@ -168,11 +160,8 @@ form.sent .done { display: block; }
   var k = new URLSearchParams(location.search).get('load');
   var pre = k && form.querySelector('.card[data-k="' + k + '"]');
   if (pre) pre.click();
-  // nothing is sent: "Send request" opens the action-moment dialog, and the thank-you shows once it is closed
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    BH.concept('quote', function () { form.classList.add('sent'); window.scrollTo({ top: 0 }); });
-  });
+  // nothing is sent: "Send request" stays faded and inactive, and Enter in a field submits nothing either
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
 })();
 </script>
 </body>
